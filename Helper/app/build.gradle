@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.yaya.pantheraecho.helper'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.yaya.pantheraecho.helper'
+        minSdk 26
+        targetSdk 34
+        versionCode 8
+        versionName '1.3.0'
+    }
+}

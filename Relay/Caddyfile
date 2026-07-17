@@ -1,0 +1,5 @@
+# Replace echo.example.com and the email address before deployment.
+echo.example.com {
+    email admin@example.com
+    reverse_proxy 127.0.0.1:8788
+}

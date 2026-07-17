@@ -1,0 +1,10 @@
+package com.yaya.pantheraecho.helper;
+
+import android.Manifest;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.net.Uri;import android.os.Bundle;import android.provider.Settings;import android.widget.*;
+
+public class MainActivity extends Activity {
+ TextView status,log;
+ @Override public void onCreate(Bundle b){super.onCreate(b);LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(36,52,36,24);TextView title=new TextView(this);title.setText("Panthera Echo Helper\n原生来电与悬浮通话服务");title.setTextSize(20);box.addView(title);status=new TextView(this);status.setTextSize(15);status.setPadding(0,28,0,18);box.addView(status);Button test=new Button(this);test.setText("发送测试来电通知");test.setOnClickListener(v->{Diag.add(this,"首页测试按钮：开始创建通知");PantheraCommandReceiver.notifyCall(this,"哥哥","Helper 首页测试通知");refresh();});box.addView(test);Button clear=new Button(this);clear.setText("清除诊断日志");clear.setOnClickListener(v->{Diag.clear(this);refresh();});box.addView(clear);log=new TextView(this);log.setTextSize(12);log.setPadding(0,20,0,0);ScrollView sv=new ScrollView(this);sv.addView(log);box.addView(sv,new LinearLayout.LayoutParams(-1,0,1));setContentView(box);if(android.os.Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS,Manifest.permission.RECORD_AUDIO},100);else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},100);if(!Settings.canDrawOverlays(this))startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:"+getPackageName())));}
+ @Override protected void onResume(){super.onResume();refresh();}
+ void refresh(){boolean n=android.os.Build.VERSION.SDK_INT<33||checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED;boolean m=checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;boolean o=Settings.canDrawOverlays(this);status.setText("通知："+n+"\n麦克风："+m+"\n悬浮窗："+o);log.setText(Diag.get(this));}
+}

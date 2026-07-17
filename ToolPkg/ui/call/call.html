@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Panthera 音色</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b0710;--panel:#171020;--line:#633889;--accent:#b560f4;--text:#f2e9fa;--muted:#c4accf}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:720px;margin:0 auto;padding:28px 20px 40px}header{display:flex;align-items:center;gap:12px;margin-bottom:26px}.mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--accent);border-radius:50%;color:var(--accent);font-size:21px}h1{margin:0;font-size:23px;font-weight:700}header p{margin:3px 0 0;font-size:13px;color:var(--muted)}section{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:18px;margin-top:14px}label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}select{width:100%;min-height:48px;padding:0 12px;border:1px solid #9360b8;border-radius:6px;background:#100916;color:var(--text);font-size:16px}button{min-height:46px;border:1px solid #a55bda;border-radius:6px;background:#251331;color:var(--text);font-size:15px;font-weight:600;padding:0 16px}button.primary{background:#7d35ac;border-color:#bf70f4}button:active{transform:scale(.98)}.actions{display:flex;gap:10px;margin-top:16px}.actions button{flex:1}.current{font-size:18px;line-height:1.45}.status{min-height:20px;margin:14px 0 0;font-size:13px;color:var(--muted)}.status.error{color:#ffb4b4}.note{font-size:13px;line-height:1.55;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <main>
+    <header><div class="mark">◉</div><div><h1>Panthera 音色</h1><p>新来电将使用这里保存的默认音色</p></div></header>
+    <section><label>当前默认音色</label><div id="current" class="current">正在读取…</div></section>
+    <section><label for="profileSelect">可用音色</label><select id="profileSelect" disabled><option>正在加载音色列表…</option></select><div class="actions"><button id="reload" type="button">刷新列表</button><button id="save" class="primary" type="button" disabled>保存默认音色</button></div><p id="status" class="status" role="status"></p></section>
+    <section class="note">切换只影响下一通 Panthera 来电。当前已接通的通话不会中途改变音色。</section>
+  </main>
+  <script src="call.js"></script>
+</body>
+</html>

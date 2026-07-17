@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "toolpkg_id": "com.operit.panthera_echo",
+  "version": "1.4.0",
+  "author": "鸦鸦",
+  "main": "main.js",
+  "display_name": { "zh": "Panthera Echo", "en": "Panthera Echo" },
+  "description": { "zh": "黑豹语音通话界面，默认使用 MiniMax。", "en": "Panthera voice call UI with MiniMax as the default profile." },
+  "subpackages": [
+    {
+      "id": "panthera_call",
+      "entry": "packages/panthera_call.js",
+      "enabled_by_default": true,
+      "display_name": { "zh": "Panthera 来电", "en": "Panthera Call" },
+      "description": { "zh": "让 AI 发起 Panthera Echo 来电。", "en": "Lets AI initiate a Panthera Echo call." }
+    }
+  ]
+}

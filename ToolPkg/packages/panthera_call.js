@@ -1,0 +1,15 @@
+/* METADATA
+{"name":"panthera_call","display_name":{"zh":"Panthera 来电","en":"Panthera Call"},"description":{"zh":"通过 Panthera Echo Helper 发起原生三按钮来电与黑豹悬浮通话。","en":"Starts native Panthera Helper calls."},"category":"Communication","tools":[{"name":"incoming","description":{"zh":"发起 Panthera Echo 来电。仅在用户要求通话或明确适合语音联系时调用。","en":"Start a Panthera Echo incoming call."},"parameters":[{"name":"reason","type":"string","required":false,"description":{"zh":"来电原因","en":"Call reason"}},{"name":"caller","type":"string","required":false,"description":{"zh":"来电者名称","en":"Caller name"}},{"name":"profile_id","type":"string","required":false,"description":{"zh":"本次通话指定的 Relay 音色 Profile ID；留空使用 Panthera 音色页保存的默认项。","en":"Relay voice Profile ID for this call; defaults to the saved Panthera voice selection."}}]},{"name":"dismiss","description":{"zh":"取消当前 Panthera 来电或通话。","en":"Dismiss current Panthera call."},"parameters":[]}]}
+*/
+var PantheraCall=(function(){
+  var PKG='com.yaya.pantheraecho.helper',RX='com.yaya.pantheraecho.helper.PantheraCommandReceiver';
+  function ctx(){return Java.getApplicationContext()}
+  async function config(){var p=ToolPkg.getConfigDir('com.operit.panthera_echo')+'/client.json',r=await Tools.Files.read({path:p,environment:'android'}),c=JSON.parse(String(r&&r.content||'{}'));if(!c.url||!c.token)throw Error('Panthera Relay client config missing');return c}
+  async function profileId(c,requested){if(requested)return requested;try{var f=await Tools.Files.read({path:ToolPkg.getConfigDir('com.operit.panthera_echo')+'/voice_profile.json',environment:'android'}),saved=JSON.parse(String(f&&f.content||'{}'));if(saved.profileId)return String(saved.profileId)}catch(e){}var r=await Tools.Net.http({url:c.url.replace(/\/$/,'')+'/v1/profiles',method:'GET',headers:{Authorization:'Bearer '+c.token},responseType:'text'}),d=JSON.parse(String(r&&r.content||r&&r.body||'{}')),p=(d.profiles||[]).find(function(x){return x.provider==='minimax'})||(d.profiles||[])[0];if(!p||!p.id)throw Error('No Relay voice profile available');return p.id}
+  function broadcast(action,extra){var Intent=Java.android.content.Intent,Component=Java.android.content.ComponentName,i=new Intent(action);i.setComponent(new Component(PKG,RX));if(extra)Object.keys(extra).forEach(function(k){i.putExtra(k,String(extra[k]||''))});ctx().sendBroadcast(i)}
+  async function incoming(p){var c=await config(),pid=await profileId(c,p.profile_id);broadcast('com.yaya.pantheraecho.INCOMING',{caller:p.caller||'Panthera Echo',reason:p.reason||'想听听你的声音。',relayUrl:c.url.replace(/\/$/,''),relayToken:c.token,profileId:pid});return{success:true,message:'Panthera Echo 来电已发送到 Helper。'}}
+  async function dismiss(){broadcast('com.yaya.pantheraecho.DISMISS');return{success:true,message:'已请求取消 Panthera 来电。'}}
+  function wrap(fn,p){Promise.resolve().then(function(){return fn(p||{})}).then(complete,function(e){complete({success:false,message:String(e&&e.message||e)})})}
+  return{incoming:function(p){wrap(incoming,p)},dismiss:function(){wrap(dismiss,{})}};
+})();
+exports.incoming=PantheraCall.incoming;exports.dismiss=PantheraCall.dismiss;

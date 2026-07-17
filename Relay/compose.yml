@@ -1,0 +1,22 @@
+services:
+  panthera-echo-relay:
+    build: .
+    container_name: panthera-echo-relay
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PANTHERA_ECHO_DATA_DIR: /app/data
+      PANTHERA_ECHO_ENV_FILE: /app/runtime/secrets.env
+    volumes:
+      - ./data:/app/data
+      - ./runtime:/app/runtime
+    ports:
+      # Public access goes through Caddy HTTPS; do not expose the relay directly.
+      - "127.0.0.1:8788:8788"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

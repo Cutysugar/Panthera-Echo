@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Panthera Echo Dashboard</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: system-ui,sans-serif; background:#090612; color:#eee; max-width:920px; margin:auto; padding:24px; }
+    input,select,textarea,button { box-sizing:border-box; width:100%; padding:10px; margin:5px 0; background:#171126; color:#fff; border:1px solid #554080; border-radius:8px; }
+    button { cursor:pointer; background:#5c36a8; font-weight:600; }
+    button.danger { background:#852d48; }
+    .card { border:1px solid #38265c; padding:16px; border-radius:14px; margin:12px 0; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .inline { display:flex; gap:10px; align-items:center; }
+    .inline > * { flex:1; }
+    #status { white-space:pre-wrap; color:#bca8ff; }
+    .hint { color:#b9add2; font-size:.9em; }
+    @media(max-width:650px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Panthera Echo</h1>
+  <p class="hint">Provider / Voice Profile Dashboard</p>
+
+  <section id="login" class="card">
+    <input id="token" type="password" autocomplete="current-password" placeholder="Dashboard Token">
+    <button onclick="login()">进入 Dashboard</button>
+  </section>
+
+  <main id="main" hidden>
+    <section class="card">
+      <label>默认 Profile</label>
+      <div class="inline">
+        <select id="defaultProfile"></select>
+        <button onclick="addProfile()">新增 Profile</button>
+      </div>
+    </section>
+
+    <section id="profiles"></section>
+
+    <section class="card">
+      <label>测试文本</label>
+      <textarea id="testText" rows="3">Panthera Echo 语音测试。</textarea>
+      <div class="inline">
+        <button onclick="save()">保存并热更新</button>
+        <button onclick="test()">测试首个 Profile</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>语音识别 STT</h2>
+      <p class="hint">OpenAI-compatible audio transcription。API Key 只保存到服务器私密配置，刷新后不会回显。</p>
+      <label class="toggle"><input id="sttEnabled" type="checkbox">启用 STT API</label>
+      <div class="grid">
+        <input id="sttEndpoint" placeholder="Endpoint">
+        <input id="sttModel" placeholder="Model">
+        <input id="sttLanguage" placeholder="默认语言，例如 zh">
+        <input id="sttApiKey" type="password" autocomplete="new-password" placeholder="新 STT API Key（留空不修改）">
+      </div>
+      <div class="inline"><button onclick="saveStt()">保存 STT 配置</button><input id="sttFile" type="file" accept="audio/*,video/webm"></div>
+      <button onclick="testStt()">测试所选音频转写</button>
+    </section>
+  </main>
+  <pre id="status"></pre>
+
+<script>
+let token = '';
+let cfg = {};
+const $ = id => document.getElementById(id);
+
+function esc(value) {
+  return String(value || '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'"', "'":'&#39;'
+  }[ch]));
+}
+
+function api(path, options = {}) {
+  options.headers = {
+    ...(options.headers || {}),
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
+  return fetch(path, options).then(async response => {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || String(response.status));
+    return data;
+  });
+}
+
+function login() {
+  token = $('token').value.trim();
+  api('/admin/api/config').then(data => {
+    cfg = data;
+    $('login').hidden = true;
+    $('main').hidden = false;
+    render();
+  }).catch(error => $('status').textContent = `登录失败：${error.message}`);
+}
+
+function render() {
+  const list = cfg.profiles || [];
+  $('defaultProfile').innerHTML = list.map(profile => `<option value="${esc(profile.id)}">${esc(profile.name || profile.id)}</option>`).join('');
+  $('defaultProfile').value = cfg.defaultProfile || '';
+  $('profiles').innerHTML = list.map((profile, index) => card(profile, index)).join('');
+  const stt = cfg.stt || {};
+  $('sttEnabled').checked = Boolean(stt.enabled);
+  $('sttEndpoint').value = stt.endpoint || 'https://api.openai.com/v1/audio/transcriptions';
+  $('sttModel').value = stt.model || 'whisper-1';
+  $('sttLanguage').value = stt.language || 'zh';
+  $('sttApiKey').value = '';
+}
+
+function card(profile, index) {
+  const providers = (cfg.providers || []).map(provider =>
+    `<option value="${esc(provider)}" ${provider === profile.provider ? 'selected' : ''}>${esc(provider)}</option>`
+  ).join('');
+  return `<section class="card">
+    <h3>${esc(profile.name || profile.id)}</h3>
+    <div class="grid">
+      <input data-i="${index}" data-k="id" value="${esc(profile.id)}" placeholder="Profile ID">
+      <input data-i="${index}" data-k="name" value="${esc(profile.name)}" placeholder="显示名称">
+      <select data-i="${index}" data-k="provider">${providers}</select>
+      <input data-i="${index}" data-k="model" value="${esc(profile.model)}" placeholder="模型">
+      <input data-i="${index}" data-k="voiceId" value="${esc(profile.voiceId)}" placeholder="Voice ID">
+      <input data-i="${index}" data-k="endpoint" value="${esc(profile.endpoint)}" placeholder="Endpoint（留空使用默认）">
+      <input data-i="${index}" data-k="apiKey" type="password" placeholder="新 API Key（留空不修改）">
+      <textarea data-i="${index}" data-k="options" placeholder="高级参数 JSON">${esc(JSON.stringify(profile.options || {}, null, 2))}</textarea>
+    </div>
+    <div class="inline">
+      <button onclick="testProfile(${index})">测试此 Profile</button>
+      <button class="danger" onclick="removeProfile(${index})">删除此 Profile</button>
+    </div>
+  </section>`;
+}
+
+function removeProfile(index) {
+  const profile = cfg.profiles[index];
+  if (!confirm(`删除「${profile.name || profile.id}」？\n\nAPI Key 会保留在服务器私密配置中，但不再被任何 Profile 使用。`)) return;
+  cfg.profiles.splice(index, 1);
+  if (!cfg.profiles.some(item => item.id === cfg.defaultProfile)) {
+    cfg.defaultProfile = cfg.profiles[0]?.id || '';
+  }
+  render();
+}
+
+function testProfile(index) {
+  let list;
+  try { list = collect(); }
+  catch (error) { $('status').textContent = `JSON 错误：${error.message}`; return; }
+  const profile = list[index];
+  if (!profile) return;
+  $('status').textContent = `正在测试「${profile.name || profile.id}」…`;
+  api('/admin/api/test', {
+    method: 'POST',
+    body: JSON.stringify({ profile, text: $('testText').value })
+  }).then(result => {
+    $('status').textContent = `「${profile.name || profile.id}」测试成功，耗时 ${result.elapsedMs}ms，正在播放。`;
+    const audio = new Audio(`data:${result.mimeType};base64,${result.audioBase64}`);
+    audio.play().catch(error => { $('status').textContent += `\n浏览器播放被拦截：${error.message}`; });
+  }).catch(error => $('status').textContent = `「${profile.name || profile.id}」测试失败：${error.message}`);
+}
+
+function addProfile() {
+  cfg.profiles.push({
+    id: `profile-${Date.now()}`,
+    name: '新 Profile', provider: 'minimax', model: '', voiceId: '', endpoint: '', options: {}
+  });
+  render();
+}
+
+function collect() {
+  const output = (cfg.profiles || []).map(profile => ({ ...profile, apiKey: '' }));
+  document.querySelectorAll('[data-i]').forEach(element => {
+    const profile = output[Number(element.dataset.i)];
+    const key = element.dataset.k;
+    profile[key] = key === 'options' ? JSON.parse(element.value || '{}') : element.value;
+  });
+  return output;
+}
+
+function refresh() {
+  return api('/admin/api/config').then(data => { cfg = data; render(); });
+}
+
+function save() {
+  let list;
+  try { list = collect(); }
+  catch (error) { $('status').textContent = `JSON 错误：${error.message}`; return; }
+  api('/admin/api/profiles', {
+    method: 'PUT',
+    body: JSON.stringify({ defaultProfile: $('defaultProfile').value, profiles: list })
+  }).then(result => {
+    $('status').textContent = `已保存并热更新：${JSON.stringify(result)}`;
+    return refresh();
+  }).catch(error => $('status').textContent = `保存失败：${error.message}`);
+}
+
+function test() {
+  let list;
+  try { list = collect(); }
+  catch (error) { $('status').textContent = `JSON 错误：${error.message}`; return; }
+  if (!list.length) { $('status').textContent = '请先新增 Profile。'; return; }
+  api('/admin/api/test', {
+    method: 'POST',
+    body: JSON.stringify({ profile: list[0], text: $('testText').value })
+  }).then(result => {
+    $('status').textContent = `测试成功，耗时 ${result.elapsedMs}ms`;
+    new Audio(`data:${result.mimeType};base64,${result.audioBase64}`).play();
+  }).catch(error => $('status').textContent = `测试失败：${error.message}`);
+}
+
+function sttConfig() {
+  return { enabled: $('sttEnabled').checked, endpoint: $('sttEndpoint').value.trim(), model: $('sttModel').value.trim(), language: $('sttLanguage').value.trim() };
+}
+function saveStt() {
+  api('/admin/api/stt', { method: 'PUT', body: JSON.stringify({ stt: sttConfig(), apiKey: $('sttApiKey').value }) })
+    .then(result => { cfg.stt = result.stt; $('sttApiKey').value = ''; $('status').textContent = 'STT 配置已保存并热更新'; render(); })
+    .catch(error => $('status').textContent = `STT 保存失败：${error.message}`);
+}
+function testStt() {
+  const file = $('sttFile').files[0];
+  if (!file) { $('status').textContent = '请选择音频文件'; return; }
+  $('status').textContent = '正在转写…';
+  const form = new FormData(); form.append('file', file); form.append('language', $('sttLanguage').value.trim() || 'zh');
+  fetch('/v1/stt', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
+    .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || String(response.status)); return data; })
+    .then(result => { $('status').textContent = `转写成功：${result.text}`; })
+    .catch(error => { $('status').textContent = `STT 测试失败：${error.message}`; });
+}
+</script>
+</body>
+</html>

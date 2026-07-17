@@ -1,0 +1,3 @@
+package com.yaya.pantheraecho.helper;
+import android.content.Context;import java.text.SimpleDateFormat;import java.util.*;
+final class Diag { static final String K="diag"; static void add(Context c,String s){String t=new SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date())+"  "+s;String old=c.getSharedPreferences(K,0).getString(K,"");c.getSharedPreferences(K,0).edit().putString(K,(t+"\n"+old).substring(0,Math.min(6000,(t+"\n"+old).length()))).apply();} static String get(Context c){return c.getSharedPreferences(K,0).getString(K,"暂无日志");} static void clear(Context c){c.getSharedPreferences(K,0).edit().clear().apply();}}

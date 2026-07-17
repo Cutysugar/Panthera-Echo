@@ -1,0 +1,27 @@
+# Secrets and user-specific settings
+.env
+.env.*
+!*.example
+client.json
+voice_profile.json
+runtime/
+data/
+
+# Android and Gradle
+.local/
+local.properties
+.gradle/
+**/build/
+*.keystore
+*.jks
+
+# Packages and logs
+*.log
+*.tmp
+*.bak
+*.bak_*
+cleanOnExit/
+
+# OS files
+.DS_Store
+Thumbs.db

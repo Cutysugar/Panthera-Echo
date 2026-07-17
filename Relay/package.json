@@ -1,0 +1,16 @@
+{
+  "name": "panthera-echo-relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Low-latency TTS relay for Panthera Echo clients.",
+  "author": "鸦鸦",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@fastify/multipart": "^9.0.3",
+    "fastify": "^5.2.1"
+  }
+}
